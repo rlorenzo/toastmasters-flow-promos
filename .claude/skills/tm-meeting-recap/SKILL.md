@@ -62,9 +62,12 @@ then do as they ask.
    `ASPECT` (`portrait` | `landscape`) picks the output shape and defaults to `portrait`;
    confirm it matches what the club wants rather than re-asking every week.
 4. **Background.** Read `BG_MODE` in `meeting.conf`. `reuse` (the default) means use the
-   existing `BG_VIDEO` and spend nothing. `generate` means the club wants a fresh clip
-   per meeting so no two recaps look alike; follow the `google-flow` skill and
-   `flow-prompts.md`, and build the prompt from `BG_MOOD` rather than from the theme.
+   existing `BG_VIDEO` and spend nothing. `generate` means the club wants a **new clip
+   that fits each meeting's mood**, so no two recaps look alike: write a fresh `BG_MOOD`
+   for this meeting, then follow the `google-flow` skill and `flow-prompts.md`, building
+   the prompt from `BG_MOOD` rather than from the theme. In `generate` mode never reuse a
+   previous meeting's clip, **not even as a stand-in for a preview build**: a recap that
+   opens on last week's scenery reads as a mistake. Generate first, build second.
    **Never put `THEME_LINE1`, `THEME_LINE2` or `WORD_OF_DAY` into a Veo prompt.** Those
    are text, Veo renders text it is given, and they already reach the video through the
    locally rendered cards. If `BG_MOOD` is empty, propose one from the theme's *mood*
