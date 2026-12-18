@@ -531,6 +531,14 @@ done
 # portable way to expand an array that may hold nothing.
 MUSIC_INPUT=()
 AUDIO_CHAIN="[0:a][1:a]acrossfade=d=1[aa];[aa]afade=t=out:st=13.6:d=1.4[aout]"
+# A background that already covers the spot plays once, straight through: looping
+# a clip with a story in it (a journey, a sunrise) restarts the story at 7s.
+BG_CHAIN="[v0][v1]xfade=transition=fade:duration=1:offset=7[bg]"
+BG_DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$BG_VIDEO" || true)
+if awk -v d="${BG_DUR:-0}" 'BEGIN{exit !(d >= 15)}'; then
+  BG_CHAIN="[v0]trim=duration=15,setpts=PTS-STARTPTS[bg];[v1]nullsink"
+  AUDIO_CHAIN="[0:a]atrim=duration=15,asetpts=PTS-STARTPTS,afade=t=out:st=13.6:d=1.4[aout];[1:a]anullsink"
+fi
 if [[ -n "${MUSIC:-}" ]]; then
   MUSIC_INPUT=(-ss "${MUSIC_START:-0}" -i "$MUSIC")
   AUDIO_CHAIN="[$idx:a]apad,atrim=duration=15,asetpts=PTS-STARTPTS,\
@@ -538,7 +546,8 @@ loudnorm=I=-13:TP=-1.0:LRA=11,aresample=48000,\
 afade=t=in:st=0:d=0.3,afade=t=out:st=13.6:d=1.4[aout]"
   echo "Soundtrack: $MUSIC from ${MUSIC_START:-0}s (background audio dropped)"
 else
-  echo "Soundtrack: $BG_VIDEO's own audio, looped"
+  [[ "$BG_CHAIN" == *xfade* ]] && how="looped" || how="played once, ${BG_DUR%.*}s long"
+  echo "Soundtrack: $BG_VIDEO's own audio, $how"
 fi
 
 ffmpeg -y -v error -i "$BG_VIDEO" -i "$BG_VIDEO" \
@@ -550,7 +559,7 @@ ffmpeg -y -v error -i "$BG_VIDEO" -i "$BG_VIDEO" \
  -filter_complex "\
 [0:v]scale=$W_OUT:$H_OUT:force_original_aspect_ratio=increase:flags=lanczos,crop=$W_OUT:$H_OUT,setsar=1[v0];\
 [1:v]scale=$W_OUT:$H_OUT:force_original_aspect_ratio=increase:flags=lanczos,crop=$W_OUT:$H_OUT,setsar=1[v1];\
-[v0][v1]xfade=transition=fade:duration=1:offset=7[bg];\
+$BG_CHAIN;\
 [2:v]fps=$FPS,format=rgba[pfr];\
 [3:v]setpts=PTS-STARTPTS,fps=$FPS,scale=$FIT_W:$FIT_H:flags=lanczos,setsar=1,format=rgba[pm];\
 [4:v]format=gray[pmk];\
